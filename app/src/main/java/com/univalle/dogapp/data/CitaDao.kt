@@ -1,5 +1,6 @@
-package com.univalle.dogapp.data.local
+package com.univalle.dogapp.data
 
+import com.univalle.dogapp.model.Cita
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert

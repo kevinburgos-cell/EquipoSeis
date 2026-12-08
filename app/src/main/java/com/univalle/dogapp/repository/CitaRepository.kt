@@ -1,10 +1,11 @@
-package com.univalle.dogapp.data.repository
+package com.univalle.dogapp.repository
 
-import com.univalle.dogapp.data.local.Cita
-import com.univalle.dogapp.data.local.CitaDao
-import com.univalle.dogapp.data.remote.DogApiService
+import com.univalle.dogapp.model.Cita
+import com.univalle.dogapp.data.CitaDao
+import com.univalle.dogapp.webservice.DogApiService
+import javax.inject.Inject
 
-class CitaRepository(
+class CitaRepository @Inject constructor(
     private val citaDao: CitaDao,
     private val dogApi: DogApiService
 ) {

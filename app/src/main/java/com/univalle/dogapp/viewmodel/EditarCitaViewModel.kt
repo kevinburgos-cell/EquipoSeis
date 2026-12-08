@@ -1,15 +1,19 @@
-package com.univalle.dogapp.ui.editarcita
+package com.univalle.dogapp.viewmodel
 
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.univalle.dogapp.data.local.Cita
-import com.univalle.dogapp.data.repository.CitaRepository
+import com.univalle.dogapp.model.Cita
+import com.univalle.dogapp.repository.CitaRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
-class EditarCitaViewModel(private val repository: CitaRepository) : ViewModel() {
+@HiltViewModel
+class EditarCitaViewModel @Inject constructor(
+    private val repository: CitaRepository
+) : ViewModel() {
 
     private val _citaActual = MutableLiveData<Cita?>()
     val citaActual: LiveData<Cita?> = _citaActual
@@ -77,17 +81,5 @@ class EditarCitaViewModel(private val repository: CitaRepository) : ViewModel() 
                 _cargando.value = false
             }
         }
-    }
-}
-
-class EditarCitaViewModelFactory(
-    private val repository: CitaRepository
-) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(EditarCitaViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return EditarCitaViewModel(repository) as T
-        }
-        throw IllegalArgumentException("Clase ViewModel desconocida")
     }
 }
