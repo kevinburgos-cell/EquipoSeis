@@ -1,0 +1,6 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- El campo enfocado destaca con borde blanco. -->
+    <item android:state_focused="true" android:color="@android:color/white" />
+    <item android:state_hovered="true" android:color="@android:color/white" />
+    <item android:color="#12191F" />
+</selector>

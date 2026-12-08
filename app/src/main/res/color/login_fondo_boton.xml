@@ -1,0 +1,5 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Tono atenuado mientras el botón no se puede pulsar. -->
+    <item android:state_enabled="false" android:color="#CCF05861" />
+    <item android:color="@color/rosado" />
+</selector>

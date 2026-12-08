@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "664125463425",
+    "project_id": "dogapp-4d601",
+    "storage_bucket": "dogapp-4d601.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:664125463425:android:9cba9aa5a742008c2c2680",
+        "android_client_info": {
+          "package_name": "com.univalle.dogapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBovhK3GzrI_t53yuY0QkEyjQShEPYHx_0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

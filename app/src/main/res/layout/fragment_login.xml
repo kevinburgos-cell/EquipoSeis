@@ -1,64 +1,101 @@
-<androidx.constraintlayout.widget.ConstraintLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/gris_oscuro">
+    android:background="@color/gris_oscuro"
+    android:fillViewport="true">
 
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/dog_top"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        app:layout_constraintGuide_percent="0.10" />
+        android:orientation="vertical"
+        android:paddingBottom="24dp">
 
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/dog_bottom"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        app:layout_constraintGuide_percent="0.39" />
+        <ImageView
+            android:layout_width="148dp"
+            android:layout_height="200dp"
+            android:layout_gravity="end"
+            android:layout_marginTop="12dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitEnd"
+            android:src="@drawable/dog_head" />
 
-    <ImageView
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:importantForAccessibility="no"
-        android:scaleType="fitEnd"
-        android:src="@drawable/dog_head"
-        app:layout_constraintBottom_toTopOf="@id/dog_bottom"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="@id/dog_top"
-        app:layout_constraintWidth_percent="0.60" />
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:accessibilityHeading="true"
+            android:fontFamily="@font/baloo2_bold"
+            android:text="@string/login_title"
+            android:textColor="@android:color/white"
+            android:textSize="40sp" />
 
-    <TextView
-        android:id="@+id/login_title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:accessibilityHeading="true"
-        android:fontFamily="@font/baloo2_bold"
-        android:text="@string/login_title"
-        android:textColor="@android:color/white"
-        android:textSize="40sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@id/dog_bottom" />
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="36dp"
+            android:hint="@string/login_email"
+            android:textColorHint="@android:color/white"
+            app:boxStrokeColor="@color/login_borde"
+            app:hintTextColor="@android:color/white">
 
-    <com.airbnb.lottie.LottieAnimationView
-        android:id="@+id/fingerprint_animation"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:contentDescription="@string/login_fingerprint_action"
-        android:clickable="true"
-        android:focusable="true"
-        android:scaleType="fitCenter"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintDimensionRatio="W,1:1"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHeight_percent="0.24"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/login_title"
-        app:lottie_autoPlay="true"
-        app:lottie_loop="true"
-        app:lottie_rawRes="@raw/fingerprint" />
-</androidx.constraintlayout.widget.ConstraintLayout>
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etEmail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autofillHints="emailAddress"
+                android:inputType="textEmailAddress"
+                android:maxLength="40"
+                android:textColor="@android:color/white" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="36dp"
+            android:hint="@string/login_password"
+            android:textColorHint="@android:color/white"
+            app:boxStrokeColor="@color/login_borde"
+            app:hintTextColor="@android:color/white">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etPassword"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autofillHints="password"
+                android:digits="0123456789"
+                android:inputType="numberPassword"
+                android:maxLength="6"
+                android:textColor="@android:color/white" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- LoginFragment habilita las acciones cuando ambos campos tienen datos. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnLogin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="30dp"
+            android:layout_marginTop="48dp"
+            android:enabled="false"
+            android:text="@string/login_ingresar"
+            android:textColor="@color/selector_texto_boton"
+            android:textStyle="bold"
+            app:backgroundTint="@color/login_fondo_boton"
+            app:cornerRadius="24dp" />
+
+        <Button
+            android:id="@+id/btnRegistro"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:enabled="false"
+            android:text="@string/login_registro"
+            android:textColor="@color/login_texto_registro" />
+    </LinearLayout>
+</ScrollView>
