@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.2.21"
     id("com.google.devtools.ksp") version "2.2.21-2.0.5"
     id("com.google.dagger.hilt.android") version "2.57.2"
+    id("com.google.gms.google-services") version "4.6.0"
 }
 
 android {
@@ -39,7 +40,19 @@ kotlin {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    // Muestra el resultado de cada prueba, además del resultado general de Gradle.
+    testLogging {
+        events("passed", "failed", "skipped")
+    }
+}
+
 dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-auth")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+
     implementation("com.google.dagger:hilt-android:2.57.2")
     ksp("com.google.dagger:hilt-compiler:2.57.2")
 
@@ -61,8 +74,10 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-livedata-ktx:2.9.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
-    implementation("androidx.biometric:biometric:1.1.0")
-    implementation("com.airbnb.android:lottie:6.6.7")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.mockito:mockito-core:5.14.2")
+    testImplementation("androidx.arch.core:core-testing:2.2.0")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation("com.google.android.material:material:1.13.0")
 }

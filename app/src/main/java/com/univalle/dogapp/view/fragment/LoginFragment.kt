@@ -3,83 +3,71 @@ package com.univalle.dogapp.view.fragment
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
-import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import androidx.biometric.BiometricPrompt
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.univalle.dogapp.R
 import com.univalle.dogapp.databinding.FragmentLoginBinding
+import com.univalle.dogapp.viewmodel.LoginViewModel
+import com.univalle.dogapp.viewmodel.LoginViewModel.Estado
+import dagger.hilt.android.AndroidEntryPoint
 
+/** Conecta los controles de fragment_login.xml con el ViewModel de autenticación. */
+@AndroidEntryPoint
 class LoginFragment : Fragment(R.layout.fragment_login) {
-    private lateinit var biometricPrompt: BiometricPrompt
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        biometricPrompt = BiometricPrompt(this, object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                val navController = findNavController()
-                if (navController.currentDestination?.id == R.id.loginFragment) {
-                    navController.navigate(R.id.action_login_to_home)
-                }
-            }
-
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                showToast(errString)
-            }
-
-            override fun onAuthenticationFailed() {
-                showToast(getString(R.string.login_biometric_failed))
-            }
-        })
-    }
+    private val viewModel: LoginViewModel by viewModels()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val binding = FragmentLoginBinding.bind(view)
-
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { root, insets ->
-            val safeArea = insets.getInsets(
+            val zonaSegura = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
-            root.updatePadding(safeArea.left, safeArea.top, safeArea.right, safeArea.bottom)
+            root.updatePadding(zonaSegura.left, zonaSegura.top, zonaSegura.right, zonaSegura.bottom)
             insets
         }
 
-        binding.fingerprintAnimation.setOnClickListener { authenticate() }
-    }
-
-    private fun authenticate() {
-        val availability = BiometricManager.from(requireContext())
-            .canAuthenticate(BIOMETRIC_STRONG)
-
-        val errorMessage = when (availability) {
-            BiometricManager.BIOMETRIC_SUCCESS -> null
-            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> R.string.login_biometric_no_hardware
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> R.string.login_biometric_not_enrolled
-            else -> R.string.login_biometric_unavailable
+        fun actualizarBotones() {
+            val habilitados = !binding.etEmail.text.isNullOrBlank() &&
+                !binding.etPassword.text.isNullOrBlank() &&
+                viewModel.estado.value != Estado.CARGANDO
+            binding.btnLogin.isEnabled = habilitados
+            binding.btnRegistro.isEnabled = habilitados
         }
 
-        if (errorMessage != null) {
-            showToast(getString(errorMessage))
-            return
+        binding.etEmail.doAfterTextChanged { actualizarBotones() }
+        binding.etPassword.doAfterTextChanged { actualizarBotones() }
+        binding.btnLogin.setOnClickListener {
+            viewModel.iniciarSesion(binding.etEmail.text.toString(), binding.etPassword.text.toString())
+        }
+        binding.btnRegistro.setOnClickListener {
+            viewModel.registrar(binding.etEmail.text.toString(), binding.etPassword.text.toString())
         }
 
-        val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(getString(R.string.login_biometric_title))
-            .setSubtitle(getString(R.string.login_biometric_subtitle))
-            .setNegativeButtonText(getString(R.string.login_biometric_cancel))
-            .setAllowedAuthenticators(BIOMETRIC_STRONG)
-            .build()
-
-        biometricPrompt.authenticate(promptInfo)
-    }
-
-    private fun showToast(message: CharSequence) {
-        context?.let { Toast.makeText(it, message, Toast.LENGTH_SHORT).show() }
+        // La vista traduce el estado en navegación o mensajes; no consulta Firebase.
+        viewModel.estado.observe(viewLifecycleOwner) { estado ->
+            actualizarBotones()
+            when (estado) {
+                Estado.EXITO -> {
+                    viewModel.consumirResultado()
+                    findNavController().navigate(R.id.action_login_to_home)
+                }
+                Estado.ERROR_LOGIN, Estado.ERROR_REGISTRO -> {
+                    val mensaje = if (estado == Estado.ERROR_LOGIN) {
+                        R.string.login_incorrecto
+                    } else {
+                        R.string.error_registro
+                    }
+                    Toast.makeText(requireContext(), mensaje, Toast.LENGTH_SHORT).show()
+                    viewModel.consumirResultado()
+                }
+                Estado.LISTO, Estado.CARGANDO -> Unit
+            }
+        }
     }
 }

@@ -1,0 +1,53 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esTitular(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function contador(uid) {
+      return /databases/$(database)/documents/usuarios/$(uid)/agenda/contador;
+    }
+
+    function datosValidos(cita) {
+      let campos = ['turno', 'nombre', 'raza', 'propietario', 'telefono', 'sintoma', 'imagenUrl'];
+      return cita.keys().hasAll(campos) && cita.keys().hasOnly(campos)
+        && cita.turno is int && cita.turno > 0
+        && cita.nombre is string && cita.nombre.size() > 0 && cita.nombre.size() <= 15
+        && cita.raza is string && cita.raza.size() > 0
+        && cita.propietario is string && cita.propietario.size() > 0 && cita.propietario.size() <= 30
+        && cita.telefono is string && cita.telefono.matches('^[0-9]{1,10}$')
+        && cita.sintoma in ['Solo duerme', 'No come', 'Fractura extremidad',
+                            'Tiene pulgas', 'Tiene garrapatas', 'Bota demasiado pelo']
+        && cita.imagenUrl is string && cita.imagenUrl.matches('^https://.+$');
+    }
+
+    match /usuarios/{uid}/citas/{citaId} {
+      allow read, delete: if esTitular(uid);
+      allow create: if esTitular(uid) && datosValidos(request.resource.data)
+        && getAfter(contador(uid)).data.citaId == citaId
+        && getAfter(contador(uid)).data.ultimoTurno == request.resource.data.turno
+        && (!exists(contador(uid)) || get(contador(uid)).data.ultimoTurno < request.resource.data.turno);
+      allow update: if esTitular(uid) && datosValidos(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['nombre', 'raza', 'propietario', 'telefono', 'imagenUrl']);
+    }
+
+    match /usuarios/{uid}/agenda/contador {
+      // Un turno nuevo requiere una cita nueva en la misma transacción.
+      function altaValida(turnoAnterior) {
+        let datos = request.resource.data;
+        let cita = /databases/$(database)/documents/usuarios/$(uid)/citas/$(datos.citaId);
+        return datos.keys().hasOnly(['ultimoTurno', 'citaId'])
+          && datos.citaId is string && datos.citaId.matches('^[A-Za-z0-9]{20}$')
+          && datos.ultimoTurno is int && datos.ultimoTurno == turnoAnterior + 1
+          && !exists(cita) && getAfter(cita).data.turno == datos.ultimoTurno;
+      }
+
+      allow get: if esTitular(uid);
+      allow create: if esTitular(uid) && altaValida(0);
+      allow update: if esTitular(uid) && altaValida(resource.data.ultimoTurno);
+    }
+  }
+}
