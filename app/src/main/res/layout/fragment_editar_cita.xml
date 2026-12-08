@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#FAF6FA"
-    tools:context=".ui.editarcita.EditarCitaFragment">
+    tools:context=".view.fragment.EditarCitaFragment">
 
     <!-- Criterio 1: Toolbar personalizada gris oscuro con esquinas inferiores curvadas -->
     <androidx.constraintlayout.widget.ConstraintLayout

@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/white"
-    tools:context=".ui.nuevacita.NuevaCitaFragment">
+    tools:context=".view.fragment.NuevaCitaFragment">
 
     <!--
         Toolbar personalizada (Criterio 1): fondo gris oscuro con esquinas
@@ -99,6 +99,7 @@
 
                 <AutoCompleteTextView
                     android:id="@+id/actRaza"
+                    style="@style/Widget.Material3.TextInputEditText.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:completionThreshold="2"

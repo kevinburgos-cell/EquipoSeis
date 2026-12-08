@@ -1,5 +1,6 @@
-package com.univalle.dogapp.ui.detalle
+package com.univalle.dogapp.view.fragment
 
+import com.univalle.dogapp.viewmodel.DetalleViewModel
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -14,9 +15,10 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.univalle.dogapp.R
-import com.univalle.dogapp.data.local.Cita
+import com.univalle.dogapp.model.Cita
 import com.univalle.dogapp.databinding.FragmentDetalleBinding
 import java.util.Locale
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * HU 4.0 - Ventana Detalle de la Cita.
@@ -26,6 +28,7 @@ import java.util.Locale
  * Criterio 4: FAB rosado elimina de Room y vuelve a la HU 2.0.
  * Criterio 5: FAB azul oscuro navega a la HU 5.0 enviando el id de la cita.
  */
+@AndroidEntryPoint
 class DetalleFragment : Fragment() {
 
     private var _binding: FragmentDetalleBinding? = null

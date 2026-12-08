@@ -1,4 +1,4 @@
-package com.univalle.dogapp.ui.login
+package com.univalle.dogapp.viewmodel
 
 import androidx.lifecycle.ViewModel
 

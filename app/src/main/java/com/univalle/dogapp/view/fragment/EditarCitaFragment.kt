@@ -1,5 +1,6 @@
-package com.univalle.dogapp.ui.editarcita
+package com.univalle.dogapp.view.fragment
 
+import com.univalle.dogapp.viewmodel.EditarCitaViewModel
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -15,17 +16,12 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.google.android.material.textfield.TextInputEditText
 import com.univalle.dogapp.R
-import com.univalle.dogapp.data.local.AppDatabase
-import com.univalle.dogapp.data.remote.RetrofitClient
-import com.univalle.dogapp.data.repository.CitaRepository
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class EditarCitaFragment : Fragment(R.layout.fragment_editar_cita) {
 
-    private val viewModel: EditarCitaViewModel by viewModels {
-        val dao = AppDatabase.obtener(requireContext()).citaDao()
-        val repo = CitaRepository(dao, RetrofitClient.dogApi)
-        EditarCitaViewModelFactory(repo)
-    }
+    private val viewModel: EditarCitaViewModel by viewModels()
 
     private lateinit var etNombre: TextInputEditText
     private lateinit var actvRaza: AutoCompleteTextView

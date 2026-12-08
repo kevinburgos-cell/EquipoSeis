@@ -1,5 +1,7 @@
-package com.univalle.dogapp.data.remote
+package com.univalle.dogapp.webservice
 
+import com.univalle.dogapp.model.ImagenResponse
+import com.univalle.dogapp.model.RazasResponse
 import retrofit2.http.GET
 import retrofit2.http.Path
 

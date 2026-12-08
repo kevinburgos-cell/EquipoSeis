@@ -1,4 +1,4 @@
-package com.univalle.dogapp.ui.login
+package com.univalle.dogapp.view.fragment
 
 import android.os.Bundle
 import android.view.View

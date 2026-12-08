@@ -2,6 +2,7 @@ plugins {
     id("com.android.application") version "8.13.2"
     id("org.jetbrains.kotlin.android") version "2.2.21"
     id("com.google.devtools.ksp") version "2.2.21-2.0.5"
+    id("com.google.dagger.hilt.android") version "2.57.2"
 }
 
 android {
@@ -39,6 +40,9 @@ kotlin {
 }
 
 dependencies {
+    implementation("com.google.dagger:hilt-android:2.57.2")
+    ksp("com.google.dagger:hilt-compiler:2.57.2")
+
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("androidx.fragment:fragment-ktx:1.8.9")

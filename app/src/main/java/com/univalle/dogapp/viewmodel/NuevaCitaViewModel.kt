@@ -1,14 +1,13 @@
-package com.univalle.dogapp.ui.nuevacita
+package com.univalle.dogapp.viewmodel
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.univalle.dogapp.data.local.AppDatabase
-import com.univalle.dogapp.data.local.Cita
-import com.univalle.dogapp.data.remote.RetrofitClient
-import com.univalle.dogapp.data.repository.CitaRepository
+import com.univalle.dogapp.model.Cita
+import com.univalle.dogapp.repository.CitaRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 /**
@@ -18,14 +17,11 @@ import kotlinx.coroutines.launch
  * que tiene la lógica: pide las razas a la API, pide la imagen y guarda la cita
  * en Room. El Fragment se comunica con él mediante LiveData.
  */
-class NuevaCitaViewModel(application: Application) : AndroidViewModel(application) {
+@HiltViewModel
+class NuevaCitaViewModel @Inject constructor(
+    private val repository: CitaRepository
+) : ViewModel() {
 
-    // Repositorio: une la base de datos local (Room) con el servicio web (Retrofit).
-    // Se necesitan los datos de la Application para abrir la base de datos.
-    private val repository = CitaRepository(
-        AppDatabase.obtener(application).citaDao(),
-        RetrofitClient.dogApi
-    )
 
     // LiveData de solo lectura: lista de razas que llega desde dog.ceo.
     private val _razas = MutableLiveData<List<String>>(emptyList())

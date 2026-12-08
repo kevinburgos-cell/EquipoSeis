@@ -1,14 +1,13 @@
-package com.univalle.dogapp.ui.detalle
+package com.univalle.dogapp.viewmodel
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-import com.univalle.dogapp.data.local.AppDatabase
-import com.univalle.dogapp.data.local.Cita
-import com.univalle.dogapp.data.remote.RetrofitClient
-import com.univalle.dogapp.data.repository.CitaRepository
+import com.univalle.dogapp.model.Cita
+import com.univalle.dogapp.repository.CitaRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 /**
@@ -17,12 +16,11 @@ import kotlinx.coroutines.launch
  * Criterio 2 y 3: expone la cita guardada en Room para pintar la tarjeta.
  * Criterio 4: elimina la cita de la base de datos local.
  */
-class DetalleViewModel(application: Application) : AndroidViewModel(application) {
+@HiltViewModel
+class DetalleViewModel @Inject constructor(
+    private val repository: CitaRepository
+) : ViewModel() {
 
-    private val repository = CitaRepository(
-        AppDatabase.obtener(application).citaDao(),
-        RetrofitClient.dogApi
-    )
 
     private val _cita = MutableLiveData<Cita?>()
     val cita: LiveData<Cita?> = _cita

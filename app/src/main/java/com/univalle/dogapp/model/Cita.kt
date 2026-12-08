@@ -1,4 +1,4 @@
-package com.univalle.dogapp.data.local
+package com.univalle.dogapp.model
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey

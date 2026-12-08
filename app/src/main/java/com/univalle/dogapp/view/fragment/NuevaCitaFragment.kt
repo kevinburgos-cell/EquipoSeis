@@ -1,5 +1,6 @@
-package com.univalle.dogapp.ui.nuevacita
+package com.univalle.dogapp.view.fragment
 
+import com.univalle.dogapp.viewmodel.NuevaCitaViewModel
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -13,6 +14,7 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.univalle.dogapp.R
 import com.univalle.dogapp.databinding.FragmentNuevaCitaBinding
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * HU 3.0 - Ventana Nueva Cita (DGPP6-5).
@@ -26,6 +28,7 @@ import com.univalle.dogapp.databinding.FragmentNuevaCitaBinding
  * La conexión completa es:
  * MainActivity -> activity_main.xml -> NavHostFragment -> nav_graph.xml -> este Fragment.
  */
+@AndroidEntryPoint
 class NuevaCitaFragment : Fragment() {
 
     // ViewBinding: genera una clase con las referencias a los ids del XML

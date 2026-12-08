@@ -5,7 +5,7 @@
 
     <fragment
         android:id="@+id/loginFragment"
-        android:name="com.univalle.dogapp.ui.login.LoginFragment">
+        android:name="com.univalle.dogapp.view.fragment.LoginFragment">
         <action
             android:id="@+id/action_login_to_home"
             app:destination="@id/homeFragment"
@@ -15,7 +15,7 @@
 
     <fragment
         android:id="@+id/homeFragment"
-        android:name="com.univalle.dogapp.ui.home.HomeFragment">
+        android:name="com.univalle.dogapp.view.fragment.HomeFragment">
         <action
             android:id="@+id/action_home_to_nueva_cita"
             app:destination="@id/nuevaCitaFragment" />
@@ -26,7 +26,7 @@
 
     <fragment
         android:id="@+id/nuevaCitaFragment"
-        android:name="com.univalle.dogapp.ui.nuevacita.NuevaCitaFragment">
+        android:name="com.univalle.dogapp.view.fragment.NuevaCitaFragment">
         <action
             android:id="@+id/action_nueva_cita_to_home"
             app:destination="@id/homeFragment"
@@ -36,7 +36,7 @@
 
     <fragment
         android:id="@+id/detalleFragment"
-        android:name="com.univalle.dogapp.ui.detalle.DetalleFragment">
+        android:name="com.univalle.dogapp.view.fragment.DetalleFragment">
         <argument android:name="citaId" app:argType="long" />
         <action
             android:id="@+id/action_detalle_to_home"
@@ -50,7 +50,7 @@
 
     <fragment
         android:id="@+id/editarCitaFragment"
-        android:name="com.univalle.dogapp.ui.editarcita.EditarCitaFragment">
+        android:name="com.univalle.dogapp.view.fragment.EditarCitaFragment">
         <argument android:name="citaId" app:argType="long" />
         <action
             android:id="@+id/action_editar_cita_to_detalle"

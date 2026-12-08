@@ -1,5 +1,7 @@
-package com.univalle.dogapp.ui.home
+package com.univalle.dogapp.view.fragment
 
+import com.univalle.dogapp.view.adapter.CitaAdapter
+import com.univalle.dogapp.viewmodel.HomeViewModel
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -14,8 +16,9 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.univalle.dogapp.R
-import com.univalle.dogapp.data.local.Cita
+import com.univalle.dogapp.model.Cita
 import com.univalle.dogapp.databinding.FragmentHomeBinding
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * HU 2.0 - Home "Administrador de Citas".
@@ -27,6 +30,7 @@ import com.univalle.dogapp.databinding.FragmentHomeBinding
  * Criterio 5: clic en una tarjeta -> HU 4.0 (Detalle) enviando el id.
  * Criterio 6: lista observada desde Room.
  */
+@AndroidEntryPoint
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
