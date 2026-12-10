@@ -35,6 +35,13 @@
     <string name="detalle_eliminar">Eliminar cita</string>
     <string name="detalle_editar">Editar cita</string>
 
+    <!-- Editar Cita -->
+    <string name="editar_cita">Editar Cita</string>
+    <string name="editar_volver_detalle">Volver al detalle</string>
+    <string name="editar_cita_actualizada">Cita actualizada correctamente</string>
+    <string name="editar_error_cargar">No se pudo cargar la cita</string>
+    <string name="editar_error_guardar">No se pudo actualizar la cita</string>
+
     <string-array name="sintomas">
         <item>Síntomas</item>
         <item>Solo duerme</item>
