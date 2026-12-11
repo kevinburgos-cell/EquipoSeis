@@ -4,6 +4,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.snapshots
 import com.univalle.dogapp.model.CitaFirestore
+import com.univalle.dogapp.repository.firestore.CitaRepository
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -13,7 +14,7 @@ import kotlinx.coroutines.tasks.await
 class CitaFirestoreRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val auth: FirebaseAuth
-) {
+) : CitaRepository {
     fun listarTodas(): Flow<List<CitaFirestore>> =
         usuario().collection("citas").orderBy("turno").snapshots().map { consulta ->
             consulta.toObjects(CitaFirestore::class.java)
@@ -23,7 +24,7 @@ class CitaFirestoreRepository @Inject constructor(
         usuario().collection("citas").document(id).get().await()
             .toObject(CitaFirestore::class.java)
 
-    suspend fun insertar(cita: CitaFirestore): CitaFirestore {
+    override suspend fun insertar(cita: CitaFirestore): CitaFirestore {
         val usuario = usuario()
         val documento = usuario.collection("citas").document()
         val contador = usuario.collection("agenda").document("contador")
