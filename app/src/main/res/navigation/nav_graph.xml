@@ -61,7 +61,7 @@
     <fragment
         android:id="@+id/editarCitaFragment"
         android:name="com.univalle.dogapp.view.fragment.EditarCitaFragment">
-        <argument android:name="citaId" app:argType="long" />
+        <argument android:name="citaId" app:argType="string" />
         <action
             android:id="@+id/action_editar_cita_to_detalle"
             app:destination="@id/detalleFragment" />

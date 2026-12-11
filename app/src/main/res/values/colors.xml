@@ -7,4 +7,5 @@
     <color name="gris_borde_claro">#BDBDBD</color>
     <color name="rosado_deshabilitado">#F2B5B9</color>
     <color name="texto_secundario">#5F6368</color>
+    <color name="texto_principal">#212121</color>
 </resources>
