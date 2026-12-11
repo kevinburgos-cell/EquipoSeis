@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FAF6FA"
+    android:background="@android:color/white"
     tools:context=".view.fragment.EditarCitaFragment">
 
     <!-- Criterio 1: Toolbar personalizada gris oscuro con esquinas inferiores curvadas -->
@@ -23,7 +23,7 @@
             android:layout_height="48dp"
             android:layout_marginStart="16dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="Volver a detalle"
+            android:contentDescription="@string/editar_volver_detalle"
             android:src="@drawable/ic_arrow_back_pink"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -33,8 +33,8 @@
             android:id="@+id/tvTituloToolbar"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Editar Cita"
-            android:textColor="#FFFFFF"
+            android:text="@string/editar_cita"
+            android:textColor="@android:color/white"
             android:textSize="22sp"
             android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -67,9 +67,10 @@
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Nombre de la Mascota"
-                app:boxStrokeColor="#6200EE"
-                app:hintTextColor="#6200EE">
+                android:hint="@string/nombre_mascota"
+                android:textColorHint="@color/gris_borde"
+                app:boxStrokeColor="@color/selector_borde_campo"
+                app:hintTextColor="@color/morado_focus">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etNombreMascota"
@@ -78,7 +79,7 @@
                     android:inputType="textPersonName"
                     android:maxLength="15"
                     android:singleLine="true"
-                    android:textColor="#212121" />
+                    android:textColor="@color/texto_principal" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Criterio 3: Raza (AutoCompleteTextView) -->
@@ -88,9 +89,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Raza"
-                app:boxStrokeColor="#6200EE"
-                app:hintTextColor="#6200EE">
+                android:hint="@string/raza"
+                android:textColorHint="@color/gris_borde"
+                app:boxStrokeColor="@color/selector_borde_campo"
+                app:hintTextColor="@color/morado_focus">
 
                 <AutoCompleteTextView
                     android:id="@+id/actvRaza"
@@ -100,7 +102,7 @@
                     android:inputType="text"
                     android:padding="16dp"
                     android:singleLine="true"
-                    android:textColor="#212121" />
+                    android:textColor="@color/texto_principal" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Criterio 4: Nombre del Propietario (max 30 caracteres) -->
@@ -110,9 +112,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Nombre del Propietario"
-                app:boxStrokeColor="#6200EE"
-                app:hintTextColor="#6200EE">
+                android:hint="@string/nombre_propietario"
+                android:textColorHint="@color/gris_borde"
+                app:boxStrokeColor="@color/selector_borde_campo"
+                app:hintTextColor="@color/morado_focus">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etPropietario"
@@ -121,7 +124,7 @@
                     android:inputType="textPersonName"
                     android:maxLength="30"
                     android:singleLine="true"
-                    android:textColor="#212121" />
+                    android:textColor="@color/texto_principal" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <!-- Criterio 5: Teléfono (solo números, max 10 caracteres) -->
@@ -131,9 +134,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:hint="Teléfono"
-                app:boxStrokeColor="#6200EE"
-                app:hintTextColor="#6200EE">
+                android:hint="@string/telefono"
+                android:textColorHint="@color/gris_borde"
+                app:boxStrokeColor="@color/selector_borde_campo"
+                app:hintTextColor="@color/morado_focus">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etTelefono"
@@ -142,10 +146,10 @@
                     android:inputType="number"
                     android:maxLength="10"
                     android:singleLine="true"
-                    android:textColor="#212121" />
+                    android:textColor="@color/texto_principal" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <!-- Indicador de carga mientras consulta API o Room -->
+            <!-- Loading mientras consulta Firestore o la API de dog.ceo -->
             <ProgressBar
                 android:id="@+id/progressEditar"
                 android:layout_width="wrap_content"
@@ -166,9 +170,9 @@
                 android:drawablePadding="8dp"
                 android:enabled="false"
                 android:paddingHorizontal="28dp"
-                android:text="Editar Cita"
+                android:text="@string/editar_cita"
                 android:textAllCaps="false"
-                android:textColor="#4A2528"
+                android:textColor="@color/selector_texto_boton"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
