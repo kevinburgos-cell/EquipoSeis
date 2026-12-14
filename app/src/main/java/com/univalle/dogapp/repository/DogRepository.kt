@@ -7,7 +7,7 @@ import javax.inject.Inject
  * Acceso a la API de dog.ceo (Retrofit).
  *
  * Separa las consultas de razas e imágenes del repositorio de citas, para que
- * Nueva Cita y Editar Cita no dependan de Room cuando se elimine.
+ * Nueva Cita y Editar Cita no dependan de la base local.
  * Hilt sabe crear DogApiService porque está declarado en di/DataModule.
  */
 class DogRepository @Inject constructor(

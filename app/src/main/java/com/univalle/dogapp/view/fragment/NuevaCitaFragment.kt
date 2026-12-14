@@ -36,7 +36,7 @@ class NuevaCitaFragment : Fragment() {
     private var _binding: FragmentNuevaCitaBinding? = null
     private val binding get() = _binding!!
 
-    // ViewModel de la pantalla. Guarda los datos y las operaciones (Room y API)
+    // ViewModel de la pantalla. Guarda los datos y las operaciones (Firestore y API)
     // aunque el Fragment se vuelva a crear al girar la pantalla.
     private val viewModel: NuevaCitaViewModel by viewModels()
 
@@ -137,7 +137,7 @@ class NuevaCitaFragment : Fragment() {
         )
     }
 
-    /** Criterio 10: cuando Room termina de guardar, se navega al Home. */
+    /** Criterio 10: cuando Firestore termina de guardar, se navega al Home. */
     private fun observarViewModel() {
         viewModel.guardado.observe(viewLifecycleOwner) { guardado ->
             when (guardado) {
