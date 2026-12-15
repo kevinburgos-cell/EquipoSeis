@@ -7,6 +7,8 @@ plugins {
     id("com.google.gms.google-services") version "4.6.0"
 }
 
+apply(from = rootProject.file("jacoco.gradle"))
+
 android {
     namespace = "com.univalle.dogapp"
     compileSdk {
@@ -48,6 +50,14 @@ tasks.withType<Test>().configureEach {
     }
 }
 
+// El BOM transitivo de coroutines-android subiría también la librería de pruebas.
+configurations.matching { it.name.contains("UnitTest") }.configureEach {
+    resolutionStrategy.force(
+        "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.6.0",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-test-jvm:1.6.0"
+    )
+}
+
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:32.5.0"))
     implementation("com.google.firebase:firebase-firestore")
@@ -76,10 +86,12 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.mockito:mockito-core:5.14.2")
-    testImplementation("org.mockito.kotlin:mockito-kotlin:5.4.0")
+    testImplementation("org.mockito:mockito-core:3.12.4")
+    testImplementation("org.mockito:mockito-inline:3.12.4")
+    testImplementation("org.mockito:mockito-android:3.11.2")
     testImplementation("androidx.arch.core:core-testing:2.2.0")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.6.0")
+    debugImplementation("org.jacoco:org.jacoco.core:0.8.7")
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation("com.google.android.material:material:1.13.0")
 }
