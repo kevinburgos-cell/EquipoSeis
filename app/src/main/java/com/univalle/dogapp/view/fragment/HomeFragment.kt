@@ -1,11 +1,10 @@
 package com.univalle.dogapp.view.fragment
 
-import com.univalle.dogapp.view.adapter.CitaAdapter
-import com.univalle.dogapp.viewmodel.HomeViewModel
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
@@ -16,8 +15,10 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.univalle.dogapp.R
-import com.univalle.dogapp.model.Cita
 import com.univalle.dogapp.databinding.FragmentHomeBinding
+import com.univalle.dogapp.model.CitaFirestore
+import com.univalle.dogapp.view.adapter.CitaAdapter
+import com.univalle.dogapp.viewmodel.HomeViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
@@ -27,8 +28,8 @@ import dagger.hilt.android.AndroidEntryPoint
  * escritorio del teléfono (no vuelve al login, que ya fue sacado del back stack).
  * Criterio 2: header oscuro curvado con título e identidad DogApp.
  * Criterio 4: FAB rosado -> HU 3.0 (Nueva Cita).
- * Criterio 5: clic en una tarjeta -> HU 4.0 (Detalle) enviando el id.
- * Criterio 6: lista observada desde Room.
+ * Criterio 5: clic en una tarjeta -> HU 4.0 (Detalle) enviando el id del documento.
+ * Criterio 6: lista observada desde Firestore en tiempo real.
  */
 @AndroidEntryPoint
 class HomeFragment : Fragment() {
@@ -52,9 +53,11 @@ class HomeFragment : Fragment() {
         configurarLista()
         configurarNavegacion()
         aplicarInsets()
+        // Criterio 6: abre la escucha de Firestore al entrar al Home.
+        viewModel.cargarCitas()
     }
 
-    /** Criterio 3 y 6: tarjetas construidas a partir del Flow de Room. */
+    /** Criterio 3 y 6: tarjetas construidas a partir de los snapshots de Firestore. */
     private fun configurarLista() {
         val adapter = CitaAdapter(::abrirDetalle)
         binding.rvCitas.adapter = adapter
@@ -63,6 +66,13 @@ class HomeFragment : Fragment() {
             adapter.submitList(citas)
             binding.tvSinCitas.isVisible = citas.isEmpty()
             binding.rvCitas.isVisible = citas.isNotEmpty()
+        }
+
+        viewModel.errorCarga.observe(viewLifecycleOwner) { hayError ->
+            if (hayError) {
+                Toast.makeText(requireContext(), R.string.home_error_cargar, Toast.LENGTH_SHORT).show()
+                viewModel.consumirError()
+            }
         }
     }
 
@@ -78,7 +88,8 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun abrirDetalle(cita: Cita) {
+    /** Criterio 5: el Detalle consulta la cita por el id del documento. */
+    private fun abrirDetalle(cita: CitaFirestore) {
         findNavController().navigate(
             R.id.action_home_to_detalle,
             bundleOf("citaId" to cita.id)

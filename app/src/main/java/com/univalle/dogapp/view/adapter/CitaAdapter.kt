@@ -1,20 +1,20 @@
 package com.univalle.dogapp.view.adapter
 
-import com.univalle.dogapp.view.viewholder.CitaViewHolder
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
-import com.univalle.dogapp.model.Cita
 import com.univalle.dogapp.databinding.ItemCitaBinding
+import com.univalle.dogapp.model.CitaFirestore
+import com.univalle.dogapp.view.viewholder.CitaViewHolder
 
 /**
  * HU 2.0 - Criterio 3: cada cita se pinta como una tarjeta con imagen circular,
- * nombre, síntoma y turno (id autogenerado por Room).
+ * nombre, síntoma y turno numérico. El id del documento solo se usa para navegar.
  */
 class CitaAdapter(
-    private val onCitaClick: (Cita) -> Unit
-) : ListAdapter<Cita, CitaViewHolder>(DIFF_CALLBACK) {
+    private val onCitaClick: (CitaFirestore) -> Unit
+) : ListAdapter<CitaFirestore, CitaViewHolder>(DIFF_CALLBACK) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CitaViewHolder {
         val binding = ItemCitaBinding.inflate(
@@ -30,11 +30,11 @@ class CitaAdapter(
     }
 
     private companion object {
-        val DIFF_CALLBACK = object : DiffUtil.ItemCallback<Cita>() {
-            override fun areItemsTheSame(oldItem: Cita, newItem: Cita): Boolean =
+        val DIFF_CALLBACK = object : DiffUtil.ItemCallback<CitaFirestore>() {
+            override fun areItemsTheSame(oldItem: CitaFirestore, newItem: CitaFirestore): Boolean =
                 oldItem.id == newItem.id
 
-            override fun areContentsTheSame(oldItem: Cita, newItem: Cita): Boolean =
+            override fun areContentsTheSame(oldItem: CitaFirestore, newItem: CitaFirestore): Boolean =
                 oldItem == newItem
         }
     }

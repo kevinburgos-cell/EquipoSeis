@@ -1,29 +1,30 @@
 package com.univalle.dogapp.viewmodel
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.univalle.dogapp.model.Cita
-import com.univalle.dogapp.repository.CitaRepository
+import com.univalle.dogapp.model.CitaFirestore
+import com.univalle.dogapp.repository.CitaFirestoreRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
  * HU 4.0 - Detalle de la cita.
  *
- * Criterio 2 y 3: expone la cita guardada en Room para pintar la tarjeta.
- * Criterio 4: elimina la cita de la base de datos local.
+ * Criterio 6: consulta en Firestore la cita seleccionada por el id del documento.
+ * Criterios 2 y 3: expone la cita para pintar las tarjetas.
+ * Criterio 4: elimina el documento en Firestore.
  */
 @HiltViewModel
 class DetalleViewModel @Inject constructor(
-    private val repository: CitaRepository
+    private val repository: CitaFirestoreRepository
 ) : ViewModel() {
 
-
-    private val _cita = MutableLiveData<Cita?>()
-    val cita: LiveData<Cita?> = _cita
+    private val _cita = MutableLiveData<CitaFirestore?>()
+    val cita: LiveData<CitaFirestore?> = _cita
 
     // Eventos de un solo uso para no repetir navegación o mensajes al rotar.
     private val _citaNoEncontrada = MutableLiveData(false)
@@ -32,33 +33,37 @@ class DetalleViewModel @Inject constructor(
     private val _citaEliminada = MutableLiveData<Boolean?>(null)
     val citaEliminada: LiveData<Boolean?> = _citaEliminada
 
-    fun cargarCita(citaId: Long) {
-        if (citaId <= 0L) {
+    /** Criterio 6: busca el documento de Firestore que corresponde a la tarjeta tocada. */
+    fun cargarCita(citaId: String) {
+        if (citaId.isBlank()) {
             _citaNoEncontrada.value = true
             return
         }
         viewModelScope.launch {
-            val cita = try {
-                repository.obtenerPorId(citaId)
+            try {
+                val cita = repository.obtenerPorId(citaId)
+                if (cita == null) {
+                    _citaNoEncontrada.value = true
+                } else {
+                    _cita.value = cita
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                null
-            }
-
-            if (cita == null) {
                 _citaNoEncontrada.value = true
-            } else {
-                _cita.value = cita
             }
         }
     }
 
-    /** Criterio 4: elimina sin diálogo de confirmación (la vista navega al Home). */
+    /** Criterio 4: elimina el documento sin diálogo; la vista vuelve al Home. */
     fun eliminarCita() {
         val cita = _cita.value ?: return
         viewModelScope.launch {
             _citaEliminada.value = try {
-                repository.eliminar(cita)
+                repository.eliminar(cita.id)
                 true
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 false
             }
