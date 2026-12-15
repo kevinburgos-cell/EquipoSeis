@@ -5,148 +5,93 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import android.widget.EditText
 import android.widget.Toast
 import androidx.core.view.isVisible
-import androidx.core.widget.doAfterTextChanged
+import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.univalle.dogapp.R
 import com.univalle.dogapp.databinding.FragmentNuevaCitaBinding
+import com.univalle.dogapp.model.CitaFirestore
 import com.univalle.dogapp.viewmodel.NuevaCitaViewModel
-import com.univalle.dogapp.viewmodel.NuevaCitaViewModel.EstadoGuardado
 import dagger.hilt.android.AndroidEntryPoint
 
-/**
- * HU 3.0 - Ventana Nueva Cita (DGPP6-5).
- *
- * La vista solo se encarga de mostrar datos y capturar eventos. La validación,
- * el estado del botón, la validación del síntoma y el guardado viven en
- * NuevaCitaViewModel.
- */
 @AndroidEntryPoint
 class NuevaCitaFragment : Fragment() {
-
     private var _binding: FragmentNuevaCitaBinding? = null
     private val binding get() = _binding!!
-
     private val viewModel: NuevaCitaViewModel by viewModels()
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentNuevaCitaBinding.inflate(inflater, container, false)
         return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        configurarToolbar()
-        configurarSintomas()
-        configurarRazas()
-        configurarFormulario()
-        observarViewModel()
-        actualizarFormulario()
+        controladores()
+        observerViewModel()
     }
 
-    /** Criterio 1: la flecha rosada vuelve al Home (HU 2.0). */
-    private fun configurarToolbar() {
-        binding.btnAtras.setOnClickListener {
-            findNavController().navigateUp()
-        }
-    }
-
-    /** Criterio 6: lista de síntomas definida en res/values/strings.xml. */
-    private fun configurarSintomas() {
-        val adapter = ArrayAdapter.createFromResource(
-            requireContext(),
-            R.array.sintomas,
-            android.R.layout.simple_spinner_item
-        )
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        binding.spSintomas.adapter = adapter
-    }
-
-    /** Criterio 3: razas traídas de dog.ceo y sugeridas en el AutoCompleteTextView. */
-    private fun configurarRazas() {
-        viewModel.razas.observe(viewLifecycleOwner) { razas ->
-            val adapter = ArrayAdapter(
-                requireContext(),
-                android.R.layout.simple_dropdown_item_1line,
-                razas
-            )
-            binding.actRaza.setAdapter(adapter)
-        }
-        viewModel.cargarRazas()
-    }
-
-    /** Criterios 7 y 9: el ViewModel decide si el botón se habilita. */
-    private fun configurarFormulario() {
-        val campos: List<EditText> = listOf(
-            binding.etNombreMascota,
-            binding.actRaza,
-            binding.etPropietario,
-            binding.etTelefono
-        )
-        campos.forEach { campo ->
-            campo.doAfterTextChanged { actualizarFormulario() }
-        }
-
+    private fun controladores() {
+        binding.btnAtras.setOnClickListener { findNavController().navigateUp() }
+        binding.spSintomas.adapter = ArrayAdapter.createFromResource(
+            requireContext(), R.array.sintomas, android.R.layout.simple_spinner_item
+        ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        validarDatos()
         binding.btnGuardarCita.setOnClickListener {
-            viewModel.guardarCita(
-                nombre = binding.etNombreMascota.text?.toString().orEmpty(),
-                raza = binding.actRaza.text?.toString().orEmpty(),
-                propietario = binding.etPropietario.text?.toString().orEmpty(),
-                telefono = binding.etTelefono.text?.toString().orEmpty(),
-                sintoma = binding.spSintomas.selectedItem?.toString().orEmpty()
-            )
+            viewModel.saveCita(citaFormulario())
         }
     }
 
-    /** Envía los valores actuales al ViewModel para que calcule el estado del botón. */
-    private fun actualizarFormulario() {
-        viewModel.actualizarFormulario(
-            nombre = binding.etNombreMascota.text?.toString().orEmpty(),
-            raza = binding.actRaza.text?.toString().orEmpty(),
-            propietario = binding.etPropietario.text?.toString().orEmpty(),
-            telefono = binding.etTelefono.text?.toString().orEmpty()
-        )
+    private fun citaFormulario() = CitaFirestore(
+        nombre = binding.etNombreMascota.text.toString(),
+        raza = binding.actRaza.text.toString(),
+        propietario = binding.etPropietario.text.toString(),
+        telefono = binding.etTelefono.text.toString(),
+        sintoma = binding.spSintomas.selectedItem.toString()
+    )
+
+    private fun validarDatos() {
+        val listEditText = listOf(binding.etNombreMascota, binding.actRaza, binding.etPropietario, binding.etTelefono)
+        listEditText.forEach { editText ->
+            editText.addTextChangedListener { actualizarBoton(listEditText.all { !it.text.isNullOrEmpty() }) }
+        }
     }
 
-    /** Criterio 9: refleja Loading/Success/Error y navega solo cuando se guardó. */
-    private fun observarViewModel() {
-        viewModel.botonHabilitado.observe(viewLifecycleOwner) { habilitado ->
-            binding.btnGuardarCita.isEnabled = habilitado
+    private fun actualizarBoton(camposLlenos: Boolean = true) {
+        val cita = citaFormulario()
+        binding.btnGuardarCita.isEnabled = camposLlenos && viewModel.progresState.value != true &&
+            viewModel.validateFields(cita.nombre, cita.raza, cita.propietario, cita.telefono)
+    }
+
+    private fun observerViewModel() {
+        observerListBreeds()
+        observerSaveResponse()
+        observerProgress()
+    }
+
+    private fun observerListBreeds() {
+        viewModel.listBreeds.observe(viewLifecycleOwner) { razas ->
+            binding.actRaza.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, razas))
         }
+        viewModel.getBreeds()
+    }
 
-        viewModel.estado.observe(viewLifecycleOwner) { estado ->
-            when (estado) {
-                EstadoGuardado.Idle -> {
-                    binding.progressGuardar.isVisible = false
-                    actualizarFormulario()
-                }
+    private fun observerSaveResponse() {
+        viewModel.saveResponse.observe(viewLifecycleOwner) { respuesta ->
+            if (respuesta == null) return@observe
+            viewModel.consumirRespuesta()
+            Toast.makeText(requireContext(), respuesta.message, Toast.LENGTH_SHORT).show()
+            if (respuesta.isSuccess) findNavController().navigateUp()
+        }
+    }
 
-                EstadoGuardado.Loading -> {
-                    binding.progressGuardar.isVisible = true
-                    binding.btnGuardarCita.isEnabled = false
-                }
-
-                EstadoGuardado.Success -> {
-                    binding.progressGuardar.isVisible = false
-                    Toast.makeText(requireContext(), R.string.cita_guardada, Toast.LENGTH_SHORT).show()
-                    viewModel.reiniciarEstado()
-                    findNavController().navigate(R.id.action_nueva_cita_to_home)
-                }
-
-                is EstadoGuardado.Error -> {
-                    binding.progressGuardar.isVisible = false
-                    Toast.makeText(requireContext(), estado.mensaje, Toast.LENGTH_SHORT).show()
-                    viewModel.reiniciarEstado()
-                }
-            }
+    private fun observerProgress() {
+        viewModel.progresState.observe(viewLifecycleOwner) { cargando ->
+            binding.progressGuardar.isVisible = cargando
+            actualizarBoton()
         }
     }
 
