@@ -42,7 +42,7 @@ object DataModule {
 
     @Provides
     @Singleton
-    fun provideDogApi(): DogApiService {
+    fun provideRetrofit(): Retrofit {
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.BASIC
@@ -57,6 +57,9 @@ object DataModule {
             .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(DogApiService::class.java)
     }
+
+    @Provides
+    @Singleton
+    fun provideDogApi(retrofit: Retrofit): DogApiService = retrofit.create(DogApiService::class.java)
 }

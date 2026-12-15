@@ -23,6 +23,29 @@ service cloud.firestore {
         && cita.imagenUrl is string && cita.imagenUrl.matches('^https://.+$');
     }
 
+    // HU 3: alta en la colección raíz. El id del documento es el de @DocumentId.
+    match /citas/{citaId} {
+      allow create: if request.auth != null && datosValidos(request.resource.data)
+        && getAfter(/databases/$(database)/documents/agenda/contador).data.citaId == citaId
+        && getAfter(/databases/$(database)/documents/agenda/contador).data.ultimoTurno == request.resource.data.turno
+        && (!exists(/databases/$(database)/documents/agenda/contador)
+          || get(/databases/$(database)/documents/agenda/contador).data.ultimoTurno < request.resource.data.turno);
+    }
+
+    match /agenda/contador {
+      function altaRaiz(turnoAnterior) {
+        let datos = request.resource.data;
+        let cita = /databases/$(database)/documents/citas/$(datos.citaId);
+        return datos.keys().hasOnly(['ultimoTurno', 'citaId'])
+          && datos.citaId is string && datos.citaId.matches('^[A-Za-z0-9]{20}$')
+          && datos.ultimoTurno is int && datos.ultimoTurno == turnoAnterior + 1
+          && !exists(cita) && getAfter(cita).data.turno == datos.ultimoTurno;
+      }
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && altaRaiz(0);
+      allow update: if request.auth != null && altaRaiz(resource.data.ultimoTurno);
+    }
+
     match /usuarios/{uid}/citas/{citaId} {
       allow read, delete: if esTitular(uid);
       allow create: if esTitular(uid) && datosValidos(request.resource.data)

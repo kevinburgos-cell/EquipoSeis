@@ -1,6 +1,7 @@
 plugins {
     id("com.android.application") version "8.13.2"
     id("org.jetbrains.kotlin.android") version "2.2.21"
+    id("org.jetbrains.kotlin.kapt") version "2.2.21"
     id("com.google.devtools.ksp") version "2.2.21-2.0.5"
     id("com.google.dagger.hilt.android") version "2.57.2"
     id("com.google.gms.google-services") version "4.6.0"
@@ -48,13 +49,13 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
+    implementation(platform("com.google.firebase:firebase-bom:32.5.0"))
     implementation("com.google.firebase:firebase-firestore")
-    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-auth-ktx")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 
     implementation("com.google.dagger:hilt-android:2.57.2")
-    ksp("com.google.dagger:hilt-compiler:2.57.2")
+    kapt("com.google.dagger:hilt-android-compiler:2.57.2")
 
     implementation("androidx.constraintlayout:constraintlayout:2.2.1")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
