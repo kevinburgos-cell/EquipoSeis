@@ -9,7 +9,6 @@ rules_version = '2';
 //
 // Estructura que usa la app:
 //   usuarios/{uid}/citas/{citaId}   -> citas de la agenda
-//   usuarios/{uid}/agenda/contador  -> último turno asignado
 //
 // Si algún día se necesita seguridad por usuario (cada quien solo ve lo suyo),
 // la versión con reglas restrictivas está en el historial de git (commit 0ee026f).
