@@ -21,7 +21,8 @@
     <string name="error_guardando">No se pudo guardar la cita</string>
 
     <!-- Home -->
-    <string name="home_titulo">Administrador de Citas</string>
+    <!-- Dos líneas como en el mockup de la HU 2.0 (el TextView las centra). -->
+    <string name="home_titulo">Administrador\nde Citas</string>
     <string name="home_sin_citas">Aún no hay citas registradas</string>
     <string name="home_nueva_cita">Nueva cita</string>
     <string name="home_error_cargar">No se pudieron cargar las citas</string>
