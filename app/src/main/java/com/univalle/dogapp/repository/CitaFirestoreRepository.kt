@@ -23,19 +23,28 @@ class CitaFirestoreRepository @Inject constructor(
         usuario().collection("citas").document(id).get().await()
             .toObject(CitaFirestore::class.java)
 
+    /**
+     * Guarda la cita al final de la agenda. El turno es la posición actual
+     * (1, 2, 3...) y no un contador eterno: si se borra una cita y vuelve a
+     * quedar libre un turno, la siguiente cita lo toma.
+     */
     suspend fun insertar(cita: CitaFirestore): CitaFirestore {
-        val usuario = usuario()
-        val documento = usuario.collection("citas").document()
-        val contador = usuario.collection("agenda").document("contador")
+        val coleccion = usuario().collection("citas")
+        val existentes = coleccion.orderBy("turno").get().await()
+            .toObjects(CitaFirestore::class.java)
+        val documento = coleccion.document()
+        val nueva = cita.copy(id = documento.id, turno = existentes.size + 1L)
 
-        // La cita y su turno se guardan juntos, incluso si hay dos altas simultáneas.
-        return firestore.runTransaction { transaccion ->
-            val turno = (transaccion.get(contador).getLong("ultimoTurno") ?: 0) + 1
-            val nueva = cita.copy(id = documento.id, turno = turno)
-            transaccion.set(documento, nueva)
-            transaccion.set(contador, mapOf("ultimoTurno" to turno, "citaId" to documento.id))
-            nueva
-        }.await()
+        // Se renumera 1..N y se crea la nueva cita en un mismo lote atómico.
+        val lote = firestore.batch()
+        existentes.forEachIndexed { indice, existente ->
+            if (existente.turno != indice + 1L) {
+                lote.update(coleccion.document(existente.id), "turno", indice + 1L)
+            }
+        }
+        lote.set(documento, nueva)
+        lote.commit().await()
+        return nueva
     }
 
     suspend fun actualizar(cita: CitaFirestore) {
@@ -52,7 +61,21 @@ class CitaFirestoreRepository @Inject constructor(
     }
 
     suspend fun eliminar(id: String) {
-        usuario().collection("citas").document(id).delete().await()
+        val coleccion = usuario().collection("citas")
+        coleccion.document(id).delete().await()
+
+        // Al borrar, las demás citas recuperan los turnos 1..N sin huecos.
+        val restantes = coleccion.orderBy("turno").get().await()
+            .toObjects(CitaFirestore::class.java)
+        val lote = firestore.batch()
+        var hayCambios = false
+        restantes.forEachIndexed { indice, cita ->
+            if (cita.turno != indice + 1L) {
+                lote.update(coleccion.document(cita.id), "turno", indice + 1L)
+                hayCambios = true
+            }
+        }
+        if (hayCambios) lote.commit().await()
     }
 
     private fun usuario() = firestore.collection("usuarios")
