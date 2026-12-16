@@ -69,7 +69,7 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
     </FrameLayout>
 
-    <!-- Criterio 6: la lista se alimenta del Flow de Room. -->
+    <!-- Criterio 6: la lista se alimenta de los snapshots de Firestore. -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvCitas"
         android:layout_width="0dp"

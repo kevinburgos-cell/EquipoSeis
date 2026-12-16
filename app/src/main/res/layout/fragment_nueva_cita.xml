@@ -198,17 +198,6 @@
                 app:iconSize="18dp"
                 app:iconTint="@color/selector_texto_boton" />
 
-            <!-- Indicador visible mientras el ViewModel guarda en Firestore. -->
-            <ProgressBar
-                android:id="@+id/progressGuardar"
-                style="?android:attr/progressBarStyleSmall"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="16dp"
-                android:indeterminateTint="@color/rosado"
-                android:visibility="gone" />
-
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

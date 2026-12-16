@@ -2,122 +2,112 @@ package com.univalle.dogapp.viewmodel
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.univalle.dogapp.model.CitaFirestore
-import com.univalle.dogapp.model.GuardarCitaResponse
-import com.univalle.dogapp.repository.firestore.CitaRepository
+import com.univalle.dogapp.repository.CitaFirestoreRepository
+import com.univalle.dogapp.repository.DogRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.mockito.Mock
-import org.mockito.Mockito.*
-import org.mockito.MockitoAnnotations
+import org.mockito.Mockito
 
+/** Prueba la HU 3.0 sin conectarse a Firestore ni a dog.ceo. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class NuevaCitaViewModelTest {
-    @get:Rule val rule = InstantTaskExecutorRule()
-    @Mock lateinit var citaRepository: CitaRepository
-    private lateinit var mocks: AutoCloseable
-    private lateinit var viewModel: NuevaCitaViewModel
-    private val cita = CitaFirestore(nombre = "Toby", raza = "akita", propietario = "Ana",
-        telefono = "3001234567", sintoma = "No come")
+    @get:Rule
+    val liveData = InstantTaskExecutorRule()
+
+    private val dispatcher = StandardTestDispatcher()
+
+    // Mockito sustituye los repositorios reales para simular sus respuestas.
+    private val citaRepository = Mockito.mock(CitaFirestoreRepository::class.java)
+    private val dogRepository = Mockito.mock(DogRepository::class.java)
+
+    private val cita = CitaFirestore(
+        nombre = "Toby",
+        raza = "akita",
+        propietario = "Ana",
+        telefono = "3001234567",
+        sintoma = "No come"
+    )
 
     @Before
-    fun setUp() {
-        mocks = MockitoAnnotations.openMocks(this)
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = NuevaCitaViewModel(citaRepository)
+    fun preparar() {
+        // viewModelScope usa Main; se reemplaza por un dispatcher controlable.
+        Dispatchers.setMain(dispatcher)
     }
 
     @After
-    fun tearDown() {
+    fun restaurar() {
         Dispatchers.resetMain()
-        mocks.close()
     }
 
     @Test
-    fun `test método saveCita guardado exitoso`() = runBlocking {
-        //given
-        val respuesta = GuardarCitaResponse(true, "Cita guardada")
-        `when`(citaRepository.saveCita(cita)).thenAnswer {
-            assertEquals(true, viewModel.progresState.value)
-            respuesta
-        }
-        //when
-        viewModel.saveCita(cita)
-        //then
-        verify(citaRepository).saveCita(cita)
-        assertEquals(respuesta, viewModel.saveResponse.value)
-        assertEquals(false, viewModel.progresState.value)
-        viewModel.consumirRespuesta()
-        assertNull(viewModel.saveResponse.value)
+    fun guardarCitaExitosoPublicaTrueYUsaLaImagenDeLaRaza() = runTest(dispatcher) {
+        val imagen = "https://images.dog.ceo/breeds/akita/toby.jpg"
+        val esperada = cita.copy(imagenUrl = imagen)
+        Mockito.`when`(dogRepository.obtenerImagen("akita")).thenReturn(imagen)
+        Mockito.`when`(citaRepository.insertar(esperada)).thenReturn(esperada)
+
+        val viewModel = NuevaCitaViewModel(citaRepository, dogRepository)
+        viewModel.guardarCita(cita.nombre, cita.raza, cita.propietario, cita.telefono, cita.sintoma)
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.guardado.value)
+        // La cita que llega al repositorio lleva la foto de la raza elegida.
+        Mockito.verify(citaRepository).insertar(esperada)
     }
 
     @Test
-    fun `test método saveCita conserva el error del repositorio`() = runBlocking {
-        //given
-        val error = GuardarCitaResponse(false, "Sin permiso")
-        `when`(citaRepository.saveCita(cita)).thenReturn(error)
-        //when
-        viewModel.saveCita(cita)
-        //then
-        verify(citaRepository).saveCita(cita)
-        assertEquals(error, viewModel.saveResponse.value)
-        assertEquals(false, viewModel.progresState.value)
+    fun guardarCitaConErrorPublicaFalse() = runTest(dispatcher) {
+        val imagen = "https://images.dog.ceo/breeds/akita/toby.jpg"
+        val esperada = cita.copy(imagenUrl = imagen)
+        Mockito.`when`(dogRepository.obtenerImagen("akita")).thenReturn(imagen)
+        Mockito.`when`(citaRepository.insertar(esperada)).thenThrow(IllegalStateException("Sin permiso"))
+
+        val viewModel = NuevaCitaViewModel(citaRepository, dogRepository)
+        viewModel.guardarCita(cita.nombre, cita.raza, cita.propietario, cita.telefono, cita.sintoma)
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.guardado.value)
     }
 
     @Test
-    fun `test método saveCita excepción no produce éxito`() = runBlocking {
-        //given
-        `when`(citaRepository.saveCita(cita)).thenThrow(IllegalStateException("Sin conexión"))
-        //when
-        viewModel.saveCita(cita)
-        //then
-        assertEquals(GuardarCitaResponse(false, "Sin conexión"), viewModel.saveResponse.value)
-        assertEquals(false, viewModel.progresState.value)
+    fun guardarCitaSinImagenDeLaRazaUsaUnaAleatoria() = runTest(dispatcher) {
+        val aleatoria = "https://images.dog.ceo/breeds/mixed/random.jpg"
+        val esperada = cita.copy(imagenUrl = aleatoria)
+        Mockito.`when`(dogRepository.obtenerImagen("akita")).thenThrow(IllegalStateException())
+        Mockito.`when`(dogRepository.imagenAleatoria()).thenReturn(aleatoria)
+        Mockito.`when`(citaRepository.insertar(esperada)).thenReturn(esperada)
+
+        val viewModel = NuevaCitaViewModel(citaRepository, dogRepository)
+        viewModel.guardarCita(cita.nombre, cita.raza, cita.propietario, cita.telefono, cita.sintoma)
+        advanceUntilIdle()
+
+        assertEquals(true, viewModel.guardado.value)
+        Mockito.verify(citaRepository).insertar(esperada)
     }
 
     @Test
-    fun `test método getBreeds publica las razas`() = runBlocking {
-        //given
+    fun cargarRazasPublicaLaListaYReiniciarLimpiaElEstado() = runTest(dispatcher) {
         val razas = listOf("akita", "boxer")
-        `when`(citaRepository.getBreeds()).thenReturn(razas)
-        //when
-        viewModel.getBreeds()
-        //then
-        verify(citaRepository).getBreeds()
-        assertEquals(razas, viewModel.listBreeds.value)
-        assertEquals(false, viewModel.progresState.value)
-    }
+        Mockito.`when`(dogRepository.listarRazas()).thenReturn(razas)
 
-    @Test
-    fun `test método validateFields requiere los cuatro campos`() {
-        //given
-        val campos = listOf(cita.nombre, cita.raza, cita.propietario, cita.telefono)
-        //when
-        fun validar(datos: List<String>) = viewModel.validateFields(datos[0], datos[1], datos[2], datos[3])
-        //then
-        assertTrue(validar(campos))
-        campos.indices.forEach { index -> assertFalse(validar(campos.toMutableList().apply { set(index, "") })) }
-    }
+        val viewModel = NuevaCitaViewModel(citaRepository, dogRepository)
+        viewModel.cargarRazas()
+        advanceUntilIdle()
 
-    @Test
-    fun `test método validateSintoma y guardado sin síntoma`() {
-        //given
-        val sinSintoma = cita.copy(sintoma = "Síntomas")
-        //when
-        viewModel.saveCita(sinSintoma)
-        //then
-        assertTrue(viewModel.validateSintoma(cita.sintoma))
-        assertFalse(viewModel.validateSintoma(sinSintoma.sintoma))
-        assertFalse(viewModel.validateSintoma(""))
-        assertEquals(GuardarCitaResponse(false, "Selecciona un síntoma"), viewModel.saveResponse.value)
-        verifyNoInteractions(citaRepository)
+        assertEquals(razas, viewModel.razas.value)
+
+        viewModel.reiniciarGuardado()
+        assertNull(viewModel.guardado.value)
     }
 }

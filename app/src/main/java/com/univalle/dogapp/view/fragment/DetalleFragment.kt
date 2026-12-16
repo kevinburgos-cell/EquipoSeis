@@ -1,6 +1,5 @@
 package com.univalle.dogapp.view.fragment
 
-import com.univalle.dogapp.viewmodel.DetalleViewModel
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -15,8 +14,9 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.bumptech.glide.Glide
 import com.univalle.dogapp.R
-import com.univalle.dogapp.model.Cita
 import com.univalle.dogapp.databinding.FragmentDetalleBinding
+import com.univalle.dogapp.model.CitaFirestore
+import com.univalle.dogapp.viewmodel.DetalleViewModel
 import java.util.Locale
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -25,8 +25,9 @@ import dagger.hilt.android.AndroidEntryPoint
  *
  * Criterio 1: toolbar con el nombre de la mascota y flecha rosada al Home.
  * Criterio 2 y 3: tarjeta de imagen y tarjeta de información de la cita.
- * Criterio 4: FAB rosado elimina de Room y vuelve a la HU 2.0.
- * Criterio 5: FAB azul oscuro navega a la HU 5.0 enviando el id de la cita.
+ * Criterio 4: FAB rosado elimina de Firestore y vuelve a la HU 2.0.
+ * Criterio 5: FAB azul oscuro navega a la HU 5.0 enviando el id del documento.
+ * Criterio 6: la cita se consulta en Firestore por su id.
  */
 @AndroidEntryPoint
 class DetalleFragment : Fragment() {
@@ -36,7 +37,7 @@ class DetalleFragment : Fragment() {
 
     private val viewModel: DetalleViewModel by viewModels()
 
-    private var citaActual: Cita? = null
+    private var citaActual: CitaFirestore? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -55,7 +56,8 @@ class DetalleFragment : Fragment() {
         configurarBotones()
         aplicarInsets()
 
-        val citaId = arguments?.getLong("citaId") ?: -1L
+        // Criterio 6: el Home envía el id del documento de Firestore.
+        val citaId = arguments?.getString("citaId").orEmpty()
         viewModel.cargarCita(citaId)
     }
 
@@ -98,11 +100,12 @@ class DetalleFragment : Fragment() {
     }
 
     /** Criterios 2, 3 y 5. */
-    private fun mostrarCita(cita: Cita) {
+    private fun mostrarCita(cita: CitaFirestore) {
         citaActual = cita
 
         binding.tvTituloDetalle.text = cita.nombre
-        binding.tvTurnoDetalle.text = getString(R.string.home_turno, cita.id)
+        // Criterio 3: se muestra el turno numérico, no el id del documento.
+        binding.tvTurnoDetalle.text = getString(R.string.home_turno, cita.turno)
         binding.tvRazaDetalle.text = formatearRaza(cita.raza)
         binding.tvSintomaDetalle.text = cita.sintoma
         binding.tvPropietarioDetalle.text = getString(R.string.detalle_propietario, cita.propietario)
@@ -119,12 +122,12 @@ class DetalleFragment : Fragment() {
     }
 
     private fun configurarBotones() {
-        // Criterio 4: eliminar de Room sin confirmación y volver al Home.
+        // Criterio 4: eliminar de Firestore sin confirmación y volver al Home.
         binding.fabEliminar.setOnClickListener {
             viewModel.eliminarCita()
         }
 
-        // Criterio 5: abrir la HU 5.0 con el id de la cita actual.
+        // Criterio 5: abrir la HU 5.0 con el id del documento actual.
         binding.fabEditar.setOnClickListener {
             val cita = citaActual ?: return@setOnClickListener
             findNavController().navigate(

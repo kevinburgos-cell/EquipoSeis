@@ -5,67 +5,91 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.univalle.dogapp.model.CitaFirestore
-import com.univalle.dogapp.model.GuardarCitaResponse
-import com.univalle.dogapp.repository.firestore.CitaRepository
+import com.univalle.dogapp.repository.CitaFirestoreRepository
+import com.univalle.dogapp.repository.DogRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
+/**
+ * ViewModel de la HU 3.0 (Nueva Cita).
+ *
+ * En MVVM el Fragment es la Vista: solo pinta y escucha. Este ViewModel pide
+ * las razas a dog.ceo, obtiene la foto de la raza y guarda la cita en Firestore.
+ * El repositorio asigna el turno numérico y el id del documento.
+ */
 @HiltViewModel
-class NuevaCitaViewModel @Inject constructor(private val citaRepository: CitaRepository) : ViewModel() {
-    private val _progresState = MutableLiveData(false)
-    val progresState: LiveData<Boolean> = _progresState
+class NuevaCitaViewModel @Inject constructor(
+    private val citaRepository: CitaFirestoreRepository,
+    private val dogRepository: DogRepository
+) : ViewModel() {
 
-    private val _listBreeds = MutableLiveData<List<String>>()
-    val listBreeds: LiveData<List<String>> = _listBreeds
+    // LiveData de solo lectura: lista de razas que llega desde dog.ceo.
+    private val _razas = MutableLiveData<List<String>>(emptyList())
+    val razas: LiveData<List<String>> = _razas
 
-    private val _saveResponse = MutableLiveData<GuardarCitaResponse?>()
-    val saveResponse: LiveData<GuardarCitaResponse?> = _saveResponse
+    // LiveData que avisa al Fragment si la cita se guardó (true) o falló (false).
+    private val _guardado = MutableLiveData<Boolean?>(null)
+    val guardado: LiveData<Boolean?> = _guardado
 
-    fun validateFields(nombre: String, raza: String, propietario: String, telefono: String): Boolean =
-        nombre.isNotBlank() && raza.isNotBlank() && propietario.isNotBlank() && telefono.isNotBlank()
-
-    fun validateSintoma(sintoma: String): Boolean = sintoma.isNotBlank() && sintoma != "Síntomas"
-
-    fun getBreeds() {
-        if (_progresState.value == true || _listBreeds.value != null) return
+    /** Criterio 3: consume https://dog.ceo/api/breeds/list/all con Retrofit. */
+    fun cargarRazas() {
         viewModelScope.launch {
-            _progresState.value = true
-            try {
-                _listBreeds.value = citaRepository.getBreeds()
+            _razas.value = try {
+                dogRepository.listarRazas()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _listBreeds.value = emptyList()
-            } finally {
-                _progresState.value = false
+                // Si no hay internet, el AutoCompleteTextView queda vacío pero la pantalla sigue funcionando.
+                emptyList()
             }
         }
     }
 
-    fun saveCita(cita: CitaFirestore) {
-        if (_progresState.value == true) return
+    /** Criterio 10: obtiene la imagen de la raza y guarda la cita en Firestore. */
+    fun guardarCita(
+        nombre: String,
+        raza: String,
+        propietario: String,
+        telefono: String,
+        sintoma: String
+    ) {
+        val razaNormalizada = raza.trim().lowercase(Locale.ROOT)
         viewModelScope.launch {
-            _progresState.value = true
-            try {
-                _saveResponse.value = when {
-                    !validateFields(cita.nombre, cita.raza, cita.propietario, cita.telefono) ->
-                        GuardarCitaResponse(false, "Completa todos los campos")
-                    !validateSintoma(cita.sintoma) -> GuardarCitaResponse(false, "Selecciona un síntoma")
-                    else -> citaRepository.saveCita(cita)
+            _guardado.value = try {
+                val imagen = try {
+                    // Imagen alusiva a la raza elegida.
+                    dogRepository.obtenerImagen(razaNormalizada)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Si la raza no existe en la API, se usa una imagen aleatoria.
+                    dogRepository.imagenAleatoria()
                 }
+
+                citaRepository.insertar(
+                    CitaFirestore(
+                        nombre = nombre.trim(),
+                        raza = razaNormalizada,
+                        propietario = propietario.trim(),
+                        telefono = telefono.trim(),
+                        sintoma = sintoma,
+                        imagenUrl = imagen
+                    )
+                )
+                true
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _saveResponse.value = GuardarCitaResponse(false, e.localizedMessage ?: "No se pudo guardar la cita")
-            } finally {
-                _progresState.value = false
+                false
             }
         }
     }
 
-    fun consumirRespuesta() {
-        _saveResponse.value = null
+    /** Limpia el aviso para que no se repita al girar la pantalla. */
+    fun reiniciarGuardado() {
+        _guardado.value = null
     }
 }
