@@ -1,121 +1,26 @@
 rules_version = '2';
 
-// REGLAS DE SEGURIDAD DE FIRESTORE - DOGAPP
+// REGLAS DE FIRESTORE EN MODO PRUEBA - DOGAPP (Entrega 2)
 //
-// Estructura de la base de datos (todo cuelga del usuario autenticado):
+// El profesor indicó usar Firestore en modo prueba para la sustentación.
+// En modo prueba las reglas permiten leer y escribir a cualquier cliente
+// (con o sin sesión) hasta la fecha de expiración. Sirve para desarrollar y
+// demostrar la app; NO es para producción.
 //
-//   usuarios/{uid}/citas/{citaId}   -> cada cita de la agenda (documento)
-//   usuarios/{uid}/agenda/contador  -> documento único con el último turno
+// Estructura que usa la app:
+//   usuarios/{uid}/citas/{citaId}   -> citas de la agenda
+//   usuarios/{uid}/agenda/contador  -> último turno asignado
 //
-// Regla general: nadie puede leer ni escribir nada que no sea suyo.
-// Las reglas no cifran ni validan al cliente: solo permiten o deniegan.
-// Si una operación no cumple TODAS las condiciones de su regla, Firestore
-// responde PERMISSION_DENIED y la app muestra "No se pudo guardar la cita".
+// Si algún día se necesita seguridad por usuario (cada quien solo ve lo suyo),
+// la versión con reglas restrictivas está en el historial de git (commit 0ee026f).
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ---------------------------------------------------------------------
-    // Funciones auxiliares
-    // ---------------------------------------------------------------------
-
-    // true solo si hay una sesión iniciada (Firebase Authentication) y su
-    // uid coincide con el dueño de la ruta: usuarios/{uid}/...
-    // request.auth es null cuando el usuario no está autenticado.
-    function esTitular(uid) {
-      return request.auth != null && request.auth.uid == uid;
-    }
-
-    // Devuelve la ruta exacta del documento que lleva el turno.
-    // Se usa para consultar el contador desde las reglas de "citas".
-    function contador(uid) {
-      return /databases/$(database)/documents/usuarios/$(uid)/agenda/contador;
-    }
-
-    // Valida que un documento de cita tenga exactamente los campos esperados
-    // y que cada valor sea válido. Se aplica al crear y al actualizar.
-    // "cita" es el mapa de datos que se quiere escribir (request.resource.data).
-    function datosValidos(cita) {
-      // Lista de campos que debe tener el documento (ni más, ni menos).
-      let campos = ['turno', 'nombre', 'raza', 'propietario', 'telefono', 'sintoma', 'imagenUrl'];
-      return cita.keys().hasAll(campos) && cita.keys().hasOnly(campos)
-        // turno: número entero positivo (lo asigna la transacción del repositorio).
-        && cita.turno is int && cita.turno > 0
-        // nombre: texto de 1 a 15 caracteres (igual que el maxLength del layout).
-        && cita.nombre is string && cita.nombre.size() > 0 && cita.nombre.size() <= 15
-        // raza: texto no vacío (la raza elegida por el usuario).
-        && cita.raza is string && cita.raza.size() > 0
-        // propietario: texto de 1 a 30 caracteres (maxLength del layout).
-        && cita.propietario is string && cita.propietario.size() > 0 && cita.propietario.size() <= 30
-        // teléfono: solo dígitos, de 1 a 10 (el layout solo permite 0-9 y 10).
-        && cita.telefono is string && cita.telefono.matches('^[0-9]{1,10}$')
-        // síntoma: debe ser una de las seis opciones del Spinner (strings.xml).
-        && cita.sintoma in ['Solo duerme', 'No come', 'Fractura extremidad',
-                            'Tiene pulgas', 'Tiene garrapatas', 'Bota demasiado pelo']
-        // imagenUrl: dirección que empiece por https:// (la devuelve dog.ceo).
-        && cita.imagenUrl is string && cita.imagenUrl.matches('^https://.+$');
-    }
-
-    // ---------------------------------------------------------------------
-    // Citas: usuarios/{uid}/citas/{citaId}
-    // ---------------------------------------------------------------------
-
-    match /usuarios/{uid}/citas/{citaId} {
-
-      // Leer la lista o una cita, y eliminar una cita: solo su dueño.
-      // (Home usa la lectura para listar; Detalle para cargar y eliminar.)
-      allow read, delete: if esTitular(uid);
-
-      // Crear una cita: solo el dueño, con datos válidos y SIEMPRE mediante
-      // la transacción que crea la cita y actualiza el contador a la vez.
-      allow create: if esTitular(uid) && datosValidos(request.resource.data)
-        // El contador (estado después de la transacción) debe apuntar a esta cita...
-        && getAfter(contador(uid)).data.citaId == citaId
-        // ...y su últimoTurno debe ser igual al turno de la cita nueva...
-        && getAfter(contador(uid)).data.ultimoTurno == request.resource.data.turno
-        // ...y el turno debe ser mayor que el anterior (o no existir aún).
-        // getAfter = estado tras la transacción; get/exists = estado actual.
-        && (!exists(contador(uid)) || get(contador(uid)).data.ultimoTurno < request.resource.data.turno);
-
-      // Editar una cita: solo el dueño, con datos válidos y tocando ÚNICAMENTE
-      // los campos permitidos. Así no se puede cambiar el turno ni el síntoma
-      // desde la edición (la HU de Editar solo modifica estos cinco campos).
-      allow update: if esTitular(uid) && datosValidos(request.resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['nombre', 'raza', 'propietario', 'telefono', 'imagenUrl']);
-    }
-
-    // ---------------------------------------------------------------------
-    // Contador de turnos: usuarios/{uid}/agenda/contador
-    // ---------------------------------------------------------------------
-    // Evita que dos altas simultáneas reciban el mismo turno y que alguien
-    // invente el turno sin crear la cita correspondiente.
-    match /usuarios/{uid}/agenda/contador {
-
-      // Comprueba que el contador avanza exactamente de uno en uno y que
-      // el turno nuevo corresponde a una cita nueva escrita en la misma
-      // transacción. "turnoAnterior" es el valor que tenía el contador
-      // (0 si el documento es nuevo, resource.data si ya existía).
-      function altaValida(turnoAnterior) {
-        let datos = request.resource.data;
-        // Ruta de la cita que el contador dice estar numerando.
-        let cita = /databases/$(database)/documents/usuarios/$(uid)/citas/$(datos.citaId);
-        return datos.keys().hasOnly(['ultimoTurno', 'citaId'])
-          // citaId: texto con forma de id de documento de Firestore (20 letras/números).
-          && datos.citaId is string && datos.citaId.matches('^[A-Za-z0-9]{20}$')
-          // El turno debe ser entero y exactamente el anterior + 1.
-          && datos.ultimoTurno is int && datos.ultimoTurno == turnoAnterior + 1
-          // La cita aún no puede existir antes de la transacción...
-          && !exists(cita)
-          // ...pero tras la transacción debe existir con ese mismo turno.
-          && getAfter(cita).data.turno == datos.ultimoTurno;
-      }
-
-      // Leer el contador: solo su dueño (lo hace la transacción al guardar).
-      allow get: if esTitular(uid);
-      // Crear el contador por primera vez: el turno anterior es 0 (turno 1).
-      allow create: if esTitular(uid) && altaValida(0);
-      // Actualizar el contador: el turno anterior es el que había guardado.
-      allow update: if esTitular(uid) && altaValida(resource.data.ultimoTurno);
+    // Permite leer y escribir cualquier documento de la base mientras el
+    // reloj del servidor no pase del 31 de enero de 2027. Después de esa
+    // fecha, todo queda denegado automáticamente.
+    match /{document=**} {
+      allow read, write: if request.time < timestamp.date(2027, 1, 31);
     }
   }
 }
