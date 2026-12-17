@@ -9,16 +9,24 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
-/** Punto de acceso a Firestore para los ViewModels de citas. Trabaja con la agenda de la sesión actual. */
+/**
+ * Punto de acceso a Firestore para los ViewModels de citas. Trabaja con la
+ * colección usuarios/{uid}/citas del usuario que tenga la sesión iniciada.
+ */
 class CitaFirestoreRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val auth: FirebaseAuth
 ) {
+    /**
+     * Devuelve un Flow que emite la lista ordenada por turno cada vez que
+     * Firestore cambia; el Home la observa en tiempo real.
+     */
     fun listarTodas(): Flow<List<CitaFirestore>> =
         usuario().collection("citas").orderBy("turno").snapshots().map { consulta ->
             consulta.toObjects(CitaFirestore::class.java)
         }
 
+    /** Busca una cita por el id de su documento; devuelve null si ya no existe. */
     suspend fun obtenerPorId(id: String): CitaFirestore? =
         usuario().collection("citas").document(id).get().await()
             .toObject(CitaFirestore::class.java)
@@ -30,8 +38,10 @@ class CitaFirestoreRepository @Inject constructor(
      */
     suspend fun insertar(cita: CitaFirestore): CitaFirestore {
         val coleccion = usuario().collection("citas")
+        // Lee las citas actuales ordenadas para calcular el siguiente turno.
         val existentes = coleccion.orderBy("turno").get().await()
             .toObjects(CitaFirestore::class.java)
+        // Crea la referencia del documento nuevo para conocer su id antes de guardar.
         val documento = coleccion.document()
         val nueva = cita.copy(id = documento.id, turno = existentes.size + 1L)
 
@@ -47,8 +57,11 @@ class CitaFirestoreRepository @Inject constructor(
         return nueva
     }
 
+    /**
+     * Actualiza en Firestore solo los campos que edita la HU 5.0.
+     * No toca turno ni síntoma, por eso se actualizan campos sueltos con update().
+     */
     suspend fun actualizar(cita: CitaFirestore) {
-        // Solo cambia los campos del formulario de edición; conserva turno y síntoma.
         usuario().collection("citas").document(cita.id).update(
             mapOf(
                 "nombre" to cita.nombre,
@@ -60,6 +73,7 @@ class CitaFirestoreRepository @Inject constructor(
         ).await()
     }
 
+    /** Elimina el documento y renumera las citas restantes para no dejar huecos en los turnos. */
     suspend fun eliminar(id: String) {
         val coleccion = usuario().collection("citas")
         coleccion.document(id).delete().await()
@@ -75,9 +89,14 @@ class CitaFirestoreRepository @Inject constructor(
                 hayCambios = true
             }
         }
+        // Solo abre un lote si de verdad hay turnos que corregir.
         if (hayCambios) lote.commit().await()
     }
 
+    /**
+     * Referencia al documento del usuario autenticado (usuarios/{uid}).
+     * Si no hay sesión, checkNotNull lanza una excepción clara.
+     */
     private fun usuario() = firestore.collection("usuarios")
         .document(checkNotNull(auth.currentUser?.uid) { "Se requiere una sesión iniciada" })
 }

@@ -68,6 +68,7 @@ class DetalleFragment : Fragment() {
         }
     }
 
+    /** Observa la cita cargada, el aviso de no encontrada y el resultado de eliminar. */
     private fun configurarObservadores() {
         viewModel.cita.observe(viewLifecycleOwner) { cita ->
             if (cita != null) {
@@ -121,6 +122,7 @@ class DetalleFragment : Fragment() {
             .into(binding.ivMascotaDetalle)
     }
 
+    /** Criterios 4 y 5: el FAB rosado elimina la cita y el FAB azul abre Editar Cita. */
     private fun configurarBotones() {
         // Criterio 4: eliminar de Firestore sin confirmación y volver al Home.
         binding.fabEliminar.setOnClickListener {

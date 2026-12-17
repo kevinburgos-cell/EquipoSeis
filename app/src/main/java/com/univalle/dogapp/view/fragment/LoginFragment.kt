@@ -16,14 +16,23 @@ import com.univalle.dogapp.viewmodel.LoginViewModel
 import com.univalle.dogapp.viewmodel.LoginViewModel.Estado
 import dagger.hilt.android.AndroidEntryPoint
 
-/** Conecta los controles de fragment_login.xml con el ViewModel de autenticación. */
+/**
+ * HU 1.0 - Login y Registro (Vista).
+ *
+ * Conecta los controles de fragment_login.xml con LoginViewModel mediante
+ * ViewBinding (FragmentLoginBinding) y LiveData; no consulta Firebase directamente.
+ */
 @AndroidEntryPoint
 class LoginFragment : Fragment(R.layout.fragment_login) {
+    // Hilt entrega el ViewModel con su AuthRepository inyectado.
     private val viewModel: LoginViewModel by viewModels()
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // ViewBinding: enlaza la vista ya inflada con los ids del XML.
         val binding = FragmentLoginBinding.bind(view)
+
+        // Respeta la barra de estado y de navegación (edge-to-edge de Android 15+).
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { root, insets ->
             val zonaSegura = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -32,6 +41,8 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
             insets
         }
 
+        // Criterio de validación: ambos botones se activan solo con correo,
+        // contraseña y sin una petición en curso.
         fun actualizarBotones() {
             val habilitados = !binding.etEmail.text.isNullOrBlank() &&
                 !binding.etPassword.text.isNullOrBlank() &&
@@ -40,11 +51,14 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
             binding.btnRegistro.isEnabled = habilitados
         }
 
+        // Cada cambio en los campos reevalúa si los botones deben estar activos.
         binding.etEmail.doAfterTextChanged { actualizarBotones() }
         binding.etPassword.doAfterTextChanged { actualizarBotones() }
+        // Botón Login: pide al ViewModel iniciar sesión con los datos escritos.
         binding.btnLogin.setOnClickListener {
             viewModel.iniciarSesion(binding.etEmail.text.toString(), binding.etPassword.text.toString())
         }
+        // Botón Regístrate: crea la cuenta con correo y contraseña.
         binding.btnRegistro.setOnClickListener {
             viewModel.registrar(binding.etEmail.text.toString(), binding.etPassword.text.toString())
         }
@@ -53,10 +67,12 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
         viewModel.estado.observe(viewLifecycleOwner) { estado ->
             actualizarBotones()
             when (estado) {
+                // Login o registro correcto: limpia el evento y entra al Home.
                 Estado.EXITO -> {
                     viewModel.consumirResultado()
                     findNavController().navigate(R.id.action_login_to_home)
                 }
+                // Error de Firebase: elige el mensaje según la acción y limpia el evento.
                 Estado.ERROR_LOGIN, Estado.ERROR_REGISTRO -> {
                     val mensaje = if (estado == Estado.ERROR_LOGIN) {
                         R.string.login_incorrecto
@@ -66,6 +82,7 @@ class LoginFragment : Fragment(R.layout.fragment_login) {
                     Toast.makeText(requireContext(), mensaje, Toast.LENGTH_SHORT).show()
                     viewModel.consumirResultado()
                 }
+                // Sin acción: esperando datos o solicitud en curso.
                 Estado.LISTO, Estado.CARGANDO -> Unit
             }
         }
