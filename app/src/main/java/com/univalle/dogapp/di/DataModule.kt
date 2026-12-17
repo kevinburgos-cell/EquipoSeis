@@ -15,20 +15,33 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import javax.inject.Singleton
 
+/**
+ * Módulo de Hilt (Dagger) con las dependencias compartidas de toda la app.
+ *
+ * @InstallIn(SingletonComponent::class) indica que las instancias viven mientras
+ * viva la aplicación; @Singleton evita crear una conexión nueva por cada uso.
+ */
 @Module
 @InstallIn(SingletonComponent::class)
 object DataModule {
+    /** Entrega la misma instancia de Firebase Authentication a los repositorios. */
     @Provides
     @Singleton
     fun provideFirebaseAuth(): FirebaseAuth = FirebaseAuth.getInstance()
 
+    /** Entrega la misma instancia de Firebase Firestore (base de datos en la nube). */
     @Provides
     @Singleton
     fun provideFirestore(): FirebaseFirestore = FirebaseFirestore.getInstance()
 
+    /**
+     * Construye Retrofit para la API de dog.ceo y devuelve la interfaz DogApiService.
+     * El interceptor de OkHttp registra las peticiones solo en compilación debug.
+     */
     @Provides
     @Singleton
     fun provideDogApi(): DogApiService {
+        // Muestra las peticiones HTTP en Logcat cuando la app es debug.
         val logging = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.BASIC
@@ -38,6 +51,7 @@ object DataModule {
         }
         val client = OkHttpClient.Builder().addInterceptor(logging).build()
 
+        // Gson convierte automáticamente las respuestas JSON en RazasResponse/ImagenResponse.
         return Retrofit.Builder()
             .baseUrl(DOG_API_BASE_URL)
             .client(client)

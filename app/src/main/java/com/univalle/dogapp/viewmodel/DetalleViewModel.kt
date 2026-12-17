@@ -70,6 +70,7 @@ class DetalleViewModel @Inject constructor(
         }
     }
 
+    /** Limpia el evento para que el Fragment no vuelva a navegar o avisar al girar. */
     fun consumirEliminada() {
         _citaEliminada.value = null
     }
